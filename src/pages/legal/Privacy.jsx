@@ -32,8 +32,8 @@ export default function Privacy() {
 
       <H2>Processors</H2>
       <p>
-        The Service runs on Google Firebase (Authentication and Cloud Firestore) and is hosted on
-        Vercel, which process data on our behalf under their data-processing terms.
+        The Service runs on Google Firebase (Authentication, Cloud Firestore, and Firebase
+        Hosting), which processes data on our behalf under its data-processing terms.
       </p>
 
       <H2>Retention</H2>

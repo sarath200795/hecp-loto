@@ -21,7 +21,7 @@ Real-time Firestore data throughout, animated UI (Framer Motion), Tailwind styli
 ## Tech stack
 
 Vite · React (JSX) · React Router · Firebase (Auth + Firestore) · Tailwind CSS · Framer Motion · react-hot-toast
-Quality: ESLint · Prettier · Vitest + Testing Library · GitHub Actions (CI, CodeQL, Vercel deploy, Firestore-rules deploy) · Dependabot
+Quality: ESLint · Prettier · Vitest + Testing Library · GitHub Actions (CI, CodeQL, Firestore-rules deploy) · Dependabot
 
 > Members join by selecting their organization from a dropdown at sign-up (admin then approves); the legacy join code is no longer required.
 
@@ -66,7 +66,7 @@ VITE_SESSION_IDLE_MINUTES=30
 VITE_SESSION_WARN_SECONDS=60
 ```
 
-**Safety Bot ("Sam"):** a floating assistant (bottom-left) answers questions about your live LOTO data — procedures, lock status, pending approvals, sites, technicians, lock inventory, recent activity — and gives OSHA 29 CFR 1910.147-based guidance. It works fully offline via a rule engine (`src/lib/assistant.js`); set the **server-side** `GEMINI_API_KEY` (Vercel env) to enable the free-form AI fallback (`api/assistant.js`). The key is never shipped to the browser.
+**Safety Bot ("Sam"):** a floating assistant (bottom-left) answers questions about your live LOTO data — procedures, lock status, pending approvals, sites, technicians, lock inventory, recent activity — and gives OSHA 29 CFR 1910.147-based guidance. It works fully offline via a rule engine (`src/lib/assistant.js`); the free-form AI fallback still lives in `api/assistant.js` and will be ported to a Firebase Cloud Function later. The key is never shipped to the browser.
 
 **Sessions:** login uses Firebase **session persistence** (closing the browser ends the session) plus an **idle timeout** — after `VITE_SESSION_IDLE_MINUTES` of inactivity a warning modal counts down, then the user is signed out and returned to the login screen with a notice.
 
@@ -106,7 +106,7 @@ Open the printed URL (default <http://localhost:5173>).
 9. **Register** dashboard shows live lock state — equipment turns **“Equipment locked”** once every point is locked.
 10. **Inventory** dashboard → filter by site / equipment / status and regenerate documents.
 
-> The QR code encodes `https://<your-domain>/p/<procedureId>`. On `localhost` it points to localhost; once deployed it points to your Vercel domain, so regenerate/print tags from the deployed app for real-world scanning.
+> The QR code encodes `https://<your-domain>/p/<procedureId>`. On `localhost` it points to localhost; once deployed it points to your Firebase Hosting domain, so regenerate/print tags from the deployed app for real-world scanning.
 
 ## 5. Deploy (CI/CD)
 
@@ -114,10 +114,18 @@ The repo ships with GitHub Actions:
 
 - **CI** (`.github/workflows/ci.yml`) — lint, test, build, dependency audit on every push/PR.
 - **CodeQL** (`.github/workflows/codeql.yml`) — static security analysis.
-- **Deploy** (`.github/workflows/deploy.yml`) — **preview** deploy on PRs, **production** on push to `main`, via the Vercel CLI.
 - **Firestore rules** (`.github/workflows/firestore-rules.yml`) — auto-publishes `firestore.rules` on `main` when they change (no manual console re-paste).
 
-[`vercel.json`](./vercel.json) rewrites routes to `index.html` and sets HTTP **security headers** (CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors).
+The static app is served from **Firebase Hosting**. [`firebase.json`](./firebase.json) publishes the Vite `dist` output, rewrites routes to `index.html`, and sets HTTP **security headers** (CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, frame-ancestors).
+
+Build locally, then deploy Hosting:
+
+```bash
+npm run build
+npx -y firebase-tools deploy --only hosting --project hecp-65b6a
+```
+
+The Sam AI fallback still lives in [`api/assistant.js`](./api/assistant.js) and will be ported to a Firebase Cloud Function in a later change.
 
 ### Required GitHub repository secrets
 
@@ -125,23 +133,20 @@ Add under **GitHub → Settings → Secrets and variables → Actions**:
 
 | Secret                     | Where to get it                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------- |
-| `VERCEL_TOKEN`             | vercel.com → Account → Tokens                                                   |
-| `VERCEL_ORG_ID`            | local `.vercel/project.json` → `orgId` (run `vercel link` once)                 |
-| `VERCEL_PROJECT_ID`        | local `.vercel/project.json` → `projectId`                                      |
 | `FIREBASE_SERVICE_ACCOUNT` | Firebase Console → Project settings → Service accounts → Generate key (paste the JSON) — _optional, enables rules auto-deploy_ |
 
-The deploy/rules workflows **skip cleanly (green) until these secrets exist**, so CI stays green on the first PR. Set the `VITE_FIREBASE_*` env vars in the **Vercel project** (Settings → Environment Variables) — the deploy workflow pulls them via `vercel pull`.
+The rules workflow **skips cleanly (green) until this secret exists**, so CI stays green on the first PR. Set the `VITE_FIREBASE_*` values at **build time** (they are baked into the Vite bundle).
 
 ### One-time setup
 
-1. In Firebase **Authentication → Settings → Authorized domains**, add your production domain (e.g. `hecp-loto.vercel.app`).
+1. In Firebase **Authentication → Settings → Authorized domains**, add your production domain (e.g. `hecp-65b6a.web.app`).
 2. Enable **branch protection** on `main` (require CI to pass + a review).
 3. (Optional) Enable **Firebase App Check** (console) and set `VITE_FIREBASE_RECAPTCHA_KEY`.
 
 ## 6. Security
 
 - **Authorization** is enforced server-side in [`firestore.rules`](./firestore.rules): per-`orgId` isolation, role/permission gates, immutable `orgId`, write-shape validation, an append-only audit log (`lotoEvents`), and documented public single-doc reads for QR scanning. The UI mirrors these for UX only.
-- **HTTP headers** + CSP are set in `vercel.json`.
+- **HTTP headers** + CSP are set in `firebase.json` (Firebase Hosting).
 - **Scanning:** Dependabot + `npm audit` (dependencies) on every repo; **CodeQL** (source) runs automatically on **public** repos or when **GitHub Advanced Security** is enabled — it is skipped on private repos (so CI stays green) and turns on by itself once available.
 - **Optional App Check** (reCAPTCHA v3) gates Firestore/Auth against abuse.
 - Report vulnerabilities per [`SECURITY.md`](./SECURITY.md). Never commit secrets — `.env*.local` and service-account keys are git-ignored.

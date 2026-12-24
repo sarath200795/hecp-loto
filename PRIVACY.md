@@ -37,10 +37,9 @@ safety record-keeping where applicable), and consent (accepted at signup).
 
 ## 4. Processors / sub-processors
 
-The Service runs on **Google Firebase** (Authentication and Cloud Firestore)
-and is hosted on **Vercel**. These providers process data on our behalf under
-their respective data-processing terms. Data may be processed in regions
-operated by these providers.
+The Service runs on **Google Firebase** (Authentication, Cloud Firestore, and
+Firebase Hosting). Google processes data on our behalf under its
+data-processing terms. Data may be processed in regions operated by Google.
 
 ## 5. Retention
 
