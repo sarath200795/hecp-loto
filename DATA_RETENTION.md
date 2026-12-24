@@ -16,7 +16,7 @@ record-keeping obligations and replace the bracketed contact.
 | **LOTO activity log (`lotoEvents`)**   | **Append-only and retained for audit integrity** — not deleted on unlock; kept per your safety record-keeping obligations. |
 | Technicians & lock inventory           | While active / until removed by an admin.                                 |
 | Authentication session                 | Browser session only (ends on browser close); no server-side session store. |
-| Provider backups (Firebase/Vercel)     | Per Google Firebase / Vercel backup schedules, then aged out.             |
+| Provider backups (Firebase)            | Per Google Firebase backup schedules, then aged out.                      |
 
 ## Deletion
 

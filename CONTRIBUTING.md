@@ -20,8 +20,7 @@ npm run build       # production build (must pass)
 npm run format      # Prettier (optional, keeps style consistent)
 ```
 
-CI runs lint, tests, build, and CodeQL on every pull request; a Vercel **preview**
-deployment is created for review.
+CI runs lint, tests, build, and CodeQL on every pull request.
 
 ## Workflow
 
@@ -30,7 +29,7 @@ deployment is created for review.
    `src/**/*.test.js`).
 3. Open a PR using the template; describe the change and how you verified it.
 4. At least one approval + green CI is required to merge (branch protection).
-5. Merging to `main` triggers a **production** deploy.
+5. Merging to `main` lands the change; deploy Hosting with `firebase deploy --only hosting` after a production build.
 
 ## Conventions
 

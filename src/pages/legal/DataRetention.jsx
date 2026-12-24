@@ -36,7 +36,7 @@ export default function DataRetention() {
           closes); no server-side session store.
         </li>
         <li>
-          <strong>Provider backups</strong>: per Google Firebase / Vercel backup schedules, then
+          <strong>Provider backups</strong>: per Google Firebase backup schedules, then
           aged out.
         </li>
       </ul>
